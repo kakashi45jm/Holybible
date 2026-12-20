@@ -1,0 +1,6 @@
+{
+  "name": "HOLY WORD",
+  "description": "God's Word. Anytime. Anywhere. A Christian Bible reader, study companion, daily devotional, and AI scripture assistant PWA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

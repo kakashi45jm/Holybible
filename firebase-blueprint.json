@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Permanent HOLY WORD user account profile, uploaded avatar, and reading preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 256
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["google", "password"]
+        },
+        "emailVerified": {
+          "type": "boolean"
+        },
+        "hasBlueBadge": {
+          "type": "boolean"
+        },
+        "banned": {
+          "type": "boolean"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "avatarDataUrl": {
+          "type": "string",
+          "maxLength": 180000
+        },
+        "preferredTranslation": {
+          "type": "string",
+          "enum": ["kjv", "bbe", "tgl"]
+        },
+        "preferredTheme": {
+          "type": "string",
+          "enum": ["dawn", "ember", "paper", "vigil"]
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "dailyGoalChapters": {
+          "type": "integer"
+        },
+        "streakDays": {
+          "type": "integer"
+        },
+        "totalChaptersCompleted": {
+          "type": "integer"
+        },
+        "dailyVerseNotification": {
+          "type": "boolean"
+        },
+        "dailyReminderTime": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserBookmark": {
+      "title": "UserBookmark",
+      "description": "Saved Bible verse bookmark owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": { "type": "string", "maxLength": 64 },
+        "abbrev": { "type": "string", "maxLength": 16 },
+        "bookName": { "type": "string", "maxLength": 64 },
+        "chapter": { "type": "integer" },
+        "verse": { "type": "integer" },
+        "translation": { "type": "string", "enum": ["kjv", "bbe", "tgl"] },
+        "text": { "type": "string", "maxLength": 4000 },
+        "collectionId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "abbrev", "bookName", "chapter", "verse", "translation", "text", "collectionId", "createdAt", "updatedAt"]
+    },
+    "UserNote": {
+      "title": "UserNote",
+      "description": "Personal Scripture study note owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": { "type": "string", "maxLength": 128 },
+        "abbrev": { "type": "string", "maxLength": 16 },
+        "bookName": { "type": "string", "maxLength": 64 },
+        "chapter": { "type": "integer" },
+        "verse": { "type": "integer" },
+        "translation": { "type": "string", "enum": ["kjv", "bbe", "tgl"] },
+        "verseText": { "type": "string", "maxLength": 4000 },
+        "title": { "type": "string", "maxLength": 160 },
+        "body": { "type": "string", "maxLength": 8000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "abbrev", "bookName", "chapter", "verse", "translation", "verseText", "title", "body", "createdAt", "updatedAt"]
+    },
+    "UserHighlight": {
+      "title": "UserHighlight",
+      "description": "Colored verse highlight owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": { "type": "string", "maxLength": 64 },
+        "abbrev": { "type": "string", "maxLength": 16 },
+        "bookName": { "type": "string", "maxLength": 64 },
+        "chapter": { "type": "integer" },
+        "verse": { "type": "integer" },
+        "translation": { "type": "string", "enum": ["kjv", "bbe", "tgl"] },
+        "text": { "type": "string", "maxLength": 4000 },
+        "color": { "type": "string", "enum": ["gold", "sage", "sky", "rose"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "abbrev", "bookName", "chapter", "verse", "translation", "text", "color", "createdAt", "updatedAt"]
+    },
+    "UserPrayer": {
+      "title": "UserPrayer",
+      "description": "Personal prayer journal entry owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "category": { "type": "string", "enum": ["gratitude", "intercession", "guidance", "personal"] },
+        "answered": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "title", "body", "category", "answered", "createdAt", "updatedAt"]
+    },
+    "UserTopic": {
+      "title": "UserTopic",
+      "description": "Custom Bible study topic created by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "subtitle": { "type": "string", "maxLength": 200 },
+        "passages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "title", "subtitle", "passages", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User account profile, permanent uploaded avatar, and synced preferences."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/UserBookmark" },
+      "description": "User's permanent verse bookmarks."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/UserNote" },
+      "description": "User's permanent Scripture study notes."
+    },
+    "/users/{userId}/highlights/{highlightId}": {
+      "schema": { "$ref": "#/entities/UserHighlight" },
+      "description": "User's permanent verse highlights."
+    },
+    "/users/{userId}/prayers/{prayerId}": {
+      "schema": { "$ref": "#/entities/UserPrayer" },
+      "description": "User's permanent prayer journal entries."
+    },
+    "/users/{userId}/topics/{topicId}": {
+      "schema": { "$ref": "#/entities/UserTopic" },
+      "description": "User's permanent custom Bible topics."
+    }
+  }
+}

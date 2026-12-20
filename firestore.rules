@@ -1,0 +1,317 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connection check document
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (
+          request.auth.token.email_verified == true
+          && request.auth.token.email == 'kakashi45jm@gmail.com'
+        )
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isNotBannedUser(userId) {
+      return !exists(/databases/$(database)/documents/users/$(userId))
+        || get(/databases/$(database)/documents/users/$(userId)).data.get('banned', false) != true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-:]+$');
+    }
+
+    function isValidUid(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidUid(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'authProvider',
+          'emailVerified',
+          'hasBlueBadge',
+          'banned',
+          'displayName',
+          'avatarDataUrl',
+          'preferredTranslation',
+          'preferredTheme',
+          'language',
+          'dailyGoalChapters',
+          'streakDays',
+          'totalChaptersCompleted',
+          'dailyVerseNotification',
+          'dailyReminderTime',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidUid(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 60
+        && (!('email' in data) || (data.email is string && data.email.size() <= 256))
+        && (!('authProvider' in data) || data.authProvider in ['google', 'password'])
+        && (!('emailVerified' in data) || data.emailVerified is bool)
+        && (!('hasBlueBadge' in data) || data.hasBlueBadge is bool)
+        && (!('banned' in data) || data.banned is bool)
+        && (!('avatarDataUrl' in data) || (data.avatarDataUrl is string && data.avatarDataUrl.size() <= 180000))
+        && (!('preferredTranslation' in data) || data.preferredTranslation in ['kjv', 'bbe', 'tgl'])
+        && (!('preferredTheme' in data) || data.preferredTheme in ['dawn', 'ember', 'paper', 'vigil'])
+        && (!('language' in data) || (data.language is string && data.language.size() <= 32))
+        && (!('dailyGoalChapters' in data) || (data.dailyGoalChapters is int && data.dailyGoalChapters >= 1 && data.dailyGoalChapters <= 20))
+        && (!('streakDays' in data) || (data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 100000))
+        && (!('totalChaptersCompleted' in data) || (data.totalChaptersCompleted is int && data.totalChaptersCompleted >= 0 && data.totalChaptersCompleted <= 1000000))
+        && (!('dailyVerseNotification' in data) || data.dailyVerseNotification is bool)
+        && (!('dailyReminderTime' in data) || (data.dailyReminderTime is string && data.dailyReminderTime.size() <= 10))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data, userId) {
+      return data.keys().hasAll(['ownerId', 'id', 'abbrev', 'bookName', 'chapter', 'verse', 'translation', 'text', 'collectionId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'abbrev', 'bookName', 'chapter', 'verse', 'translation', 'text', 'collectionId', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && data.abbrev is string && data.abbrev.size() <= 16
+        && data.bookName is string && data.bookName.size() <= 64
+        && data.chapter is int && data.chapter >= 1 && data.chapter <= 150
+        && data.verse is int && data.verse >= 1 && data.verse <= 200
+        && data.translation in ['kjv', 'bbe', 'tgl']
+        && data.text is string && data.text.size() <= 4000
+        && data.collectionId is string && data.collectionId.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHighlight(data, userId) {
+      return data.keys().hasAll(['ownerId', 'id', 'abbrev', 'bookName', 'chapter', 'verse', 'translation', 'text', 'color', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'abbrev', 'bookName', 'chapter', 'verse', 'translation', 'text', 'color', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && data.abbrev is string && data.abbrev.size() <= 16
+        && data.bookName is string && data.bookName.size() <= 64
+        && data.chapter is int && data.chapter >= 1 && data.chapter <= 150
+        && data.verse is int && data.verse >= 1 && data.verse <= 200
+        && data.translation in ['kjv', 'bbe', 'tgl']
+        && data.text is string && data.text.size() <= 4000
+        && data.color in ['gold', 'sage', 'sky', 'rose']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data, userId) {
+      return data.keys().hasAll(['ownerId', 'id', 'abbrev', 'bookName', 'chapter', 'verse', 'translation', 'verseText', 'title', 'body', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'abbrev', 'bookName', 'chapter', 'verse', 'translation', 'verseText', 'title', 'body', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && data.abbrev is string && data.abbrev.size() <= 16
+        && data.bookName is string && data.bookName.size() <= 64
+        && data.chapter is int && data.chapter >= 1 && data.chapter <= 150
+        && data.verse is int && data.verse >= 1 && data.verse <= 200
+        && data.translation in ['kjv', 'bbe', 'tgl']
+        && data.verseText is string && data.verseText.size() <= 4000
+        && data.title is string && data.title.size() <= 160
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 8000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrayer(data, userId) {
+      return data.keys().hasAll(['ownerId', 'id', 'title', 'body', 'category', 'answered', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'title', 'body', 'category', 'answered', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 8000
+        && data.category in ['gratitude', 'intercession', 'guidance', 'personal']
+        && data.answered is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTopic(data, userId) {
+      return data.keys().hasAll(['ownerId', 'id', 'title', 'subtitle', 'passages', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'title', 'subtitle', 'passages', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.subtitle is string && data.subtitle.size() <= 200
+        && data.passages is list && data.passages.size() <= 50
+        && (data.passages.size() == 0 || data.passages[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidUid(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && request.query.limit <= 100;
+      allow create: if isValidUid(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && (!('hasBlueBadge' in incoming()) || incoming().hasBlueBadge == false)
+        && (!('banned' in incoming()) || incoming().banned == false)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidUid(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'hasBlueBadge',
+              'banned',
+              'updatedAt'
+            ])
+          )
+          || (
+            isOwner(userId)
+            && existing().get('banned', false) != true
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'email',
+              'authProvider',
+              'emailVerified',
+              'displayName',
+              'avatarDataUrl',
+              'preferredTranslation',
+              'preferredTheme',
+              'language',
+              'dailyGoalChapters',
+              'streakDays',
+              'totalChaptersCompleted',
+              'dailyVerseNotification',
+              'dailyReminderTime',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isValidUid(userId) && isValidId(bookmarkId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidUid(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidUid(userId) && isValidId(bookmarkId) && isOwner(userId)
+          && isNotBannedUser(userId)
+          && isValidBookmark(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidUid(userId) && isValidId(bookmarkId) && isOwner(userId)
+          && isNotBannedUser(userId)
+          && isValidBookmark(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['collectionId', 'text', 'translation', 'updatedAt']);
+        allow delete: if isValidUid(userId) && isValidId(bookmarkId) && isOwner(userId) && isNotBannedUser(userId);
+      }
+
+      match /highlights/{highlightId} {
+        allow get: if isValidUid(userId) && isValidId(highlightId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidUid(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidUid(userId) && isValidId(highlightId) && isOwner(userId)
+          && isNotBannedUser(userId)
+          && isValidHighlight(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidUid(userId) && isValidId(highlightId) && isOwner(userId)
+          && isNotBannedUser(userId)
+          && isValidHighlight(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['color', 'text', 'translation', 'updatedAt']);
+        allow delete: if isValidUid(userId) && isValidId(highlightId) && isOwner(userId) && isNotBannedUser(userId);
+      }
+
+      match /notes/{noteId} {
+        allow get: if isValidUid(userId) && isValidId(noteId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidUid(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidUid(userId) && isValidId(noteId) && isOwner(userId)
+          && isNotBannedUser(userId)
+          && isValidNote(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidUid(userId) && isValidId(noteId) && isOwner(userId)
+          && isNotBannedUser(userId)
+          && isValidNote(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'verseText', 'translation', 'updatedAt']);
+        allow delete: if isValidUid(userId) && isValidId(noteId) && isOwner(userId) && isNotBannedUser(userId);
+      }
+
+      match /prayers/{prayerId} {
+        allow get: if isValidUid(userId) && isValidId(prayerId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidUid(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidUid(userId) && isValidId(prayerId) && isOwner(userId)
+          && isNotBannedUser(userId)
+          && isValidPrayer(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidUid(userId) && isValidId(prayerId) && isOwner(userId)
+          && isNotBannedUser(userId)
+          && isValidPrayer(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'answered', 'updatedAt']);
+        allow delete: if isValidUid(userId) && isValidId(prayerId) && isOwner(userId) && isNotBannedUser(userId);
+      }
+
+      match /topics/{topicId} {
+        allow get: if isValidUid(userId) && isValidId(topicId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidUid(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidUid(userId) && isValidId(topicId) && isOwner(userId)
+          && isNotBannedUser(userId)
+          && isValidTopic(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidUid(userId) && isValidId(topicId) && isOwner(userId)
+          && isNotBannedUser(userId)
+          && isValidTopic(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'passages', 'updatedAt']);
+        allow delete: if isValidUid(userId) && isValidId(topicId) && isOwner(userId) && isNotBannedUser(userId);
+      }
+    }
+  }
+}
